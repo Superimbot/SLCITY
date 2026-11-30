@@ -2,319 +2,1127 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SLCITY - Official Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SLCITY - Game Engine (Konami Edition)</title>
+    <!-- Logo Oficial del Juego -->
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/bwS8f6K2/Screenshot-20261129-184154.png">
     <style>
         * {
             box-sizing: border-box;
+            touch-action: none;
+        }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: Arial, sans-serif;
             user-select: none;
         }
-
-        body {
-            background-color: #6688aa;
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+        /* UI de Controles Táctiles (Móvil) */
+        .mobile-ui {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
             display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .joystick-base {
+            width: 130px;
+            height: 130px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            position: relative;
+            pointer-events: auto;
+        }
+        .joystick-stick {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 50%;
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            pointer-events: none;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            pointer-events: auto;
+            align-items: flex-end;
+        }
+        .btn-game {
+            width: 75px;
+            height: 75px;
+            background: rgba(255, 204, 0, 0.85);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
             justify-content: center;
-            align-items: flex-start;
-            min-height: 100vh;
-            overflow-x: hidden;
+            color: #000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            cursor: pointer;
         }
-
-        .web-container {
-            width: 100%;
-            max-width: 600px;
-            background-color: #ffffff;
-            border: 2px solid #002244;
-            box-shadow: 5px 5px 15px rgba(0,0,0,0.4);
-            padding: 10px;
-            position: relative;
-        }
-
-        /* Elementos con físicas (Draggable & Grabbable) */
-        .draggable-elem {
-            position: relative;
-            cursor: grab;
-            touch-action: none;
-            transition: box-shadow 0.2s;
-        }
-
-        .draggable-elem:active {
-            cursor: grabbing;
-        }
-
-        /* Encabezado con el nombre SLCITY */
-        .header-banner {
-            background: linear-gradient(to bottom, #114488, #002244);
-            color: white;
-            padding: 15px;
-            text-align: center;
+        .crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            background: #00ff66;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
             border: 1px solid #000;
         }
-
-        .header-banner h1 {
-            margin: 0;
-            font-size: 2.5rem;
-            letter-spacing: 2px;
-            color: #00ff66;
-            text-shadow: 2px 2px #000;
+        
+        /* Panel Konami en la Esquina Superior Derecha (Solo Móvil/Tablet) */
+        .konami-pad {
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            width: 110px;
+            height: 110px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 12px;
+            display: none; /* Se activa automáticamente en dispositivos táctiles */
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            z-index: 20;
+            pointer-events: auto;
+            padding: 5px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
         }
-
-        .sub-header {
-            font-size: 0.85rem;
-            color: #ffcc00;
-            margin-top: 5px;
-        }
-
-        /* Cajas de contenido */
-        .box {
-            background-color: #f0f4f8;
-            border: 1px solid #99b8d0;
-            padding: 12px;
-            border-radius: 4px;
-            margin-top: 15px;
-        }
-
-        .box h3 {
-            margin-top: 0;
-            font-size: 1rem;
-            color: #002244;
-            border-bottom: 1px solid #99b8d0;
-            padding-bottom: 5px;
-        }
-
-        .box p {
+        .k-btn {
+            background: rgba(255, 255, 255, 0.25);
+            border: 1px solid #fff;
+            color: #fff;
+            font-weight: bold;
             font-size: 0.9rem;
-            color: #333;
-            line-height: 1.4;
-            margin: 0;
-        }
-
-        /* Zona en negro con el Logo "SC" fundido y oro brillante */
-        .preview-frame {
-            background-color: #000000;
-            border: 2px inset #555;
-            height: 260px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-top: 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .k-btn:active {
+            background: rgba(0, 255, 102, 0.8);
+            color: #000;
+        }
+        .k-up { grid-column: 2; grid-row: 1; }
+        .k-left { grid-column: 1; grid-row: 2; }
+        .k-right { grid-column: 3; grid-row: 2; }
+        .k-down { grid-column: 2; grid-row: 3; }
+
+        /* Barra de Vida Vertical del Jugador */
+        .health-ui-container {
+            position: absolute;
+            top: 140px;
+            right: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+            background: rgba(0,0,0,0.4);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .health-bar-bg {
+            width: 22px;
+            height: 140px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #fff;
+            border-radius: 4px;
             position: relative;
             overflow: hidden;
-            box-shadow: inset 0 0 30px rgba(0,0,0,0.95);
+            display: flex;
+            align-items: flex-end;
+        }
+        .health-bar-fill {
+            width: 100%;
+            height: 100%;
+            background-color: #66ff00;
+            transition: height 0.1s linear, background-color 0.2s;
+        }
+        .health-label {
+            margin-top: 6px;
+            font-weight: bold;
+            font-style: italic;
+            color: #4444ff;
+            font-size: 1rem;
+            text-shadow: 1px 1px #fff;
+        }
+        .health-numeric {
+            color: #fff;
+            font-size: 0.7rem;
+            margin-top: 2px;
         }
 
-        /* Contenedor del logo */
-        .interlocked-logo {
-            position: relative;
+        /* Indicador de Comandos Secretos (Dev HUD) */
+        #devConsoleHud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #00ff66;
+            font-family: monospace;
+            font-size: 0.9rem;
+            padding: 8px 14px;
+            border: 1px solid #00ff66;
+            border-radius: 5px;
+            display: none;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        /* Pantallas Estilo GTA de Game Over / Victoria */
+        .game-screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            flex-direction: column;
+            z-index: 100;
+            pointer-events: auto;
+        }
+        .screen-dark-top, .screen-dark-bottom {
+            width: 100%;
+            height: 35%;
+            background: rgba(0, 0, 0, 0.2);
+        }
+        .screen-middle-bar {
+            width: 100%;
+            height: 30%;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            width: 180px;
-            cursor: grab;
+            position: relative;
         }
-
-        .interlocked-logo:active {
-            cursor: grabbing;
-        }
-
-        /* Estilo base ultra dorado */
-        .letter {
-            font-size: 7rem;
-            font-weight: 900;
-            font-family: 'Arial Black', Impact, sans-serif;
-            background: linear-gradient(135deg, #ffffff 0%, #ffee55 25%, #ffcc00 45%, #996600 50%, #ffdf33 75%, #cc9900 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            text-shadow: 
-                2px 2px 0px #332200,
-                4px 4px 0px #1a1100,
-                0 0 25px rgba(255, 215, 0, 0.6),
-                0 0 50px rgba(255, 170, 0, 0.4);
-            position: absolute;
-            line-height: 1;
-        }
-
-        .letter-s {
-            left: 0;
-            z-index: 2;
-            transform: rotate(-6deg);
-        }
-
-        .letter-c {
-            left: 55px;
-            z-index: 3;
-            transform: rotate(6deg);
-        }
-
-        /* Zona de Descargas / Botón */
-        .download-box {
-            text-align: center;
-            background-color: #e6f0fa;
-            border: 2px solid #336699;
-            padding: 15px;
-            margin-top: 15px;
-        }
-
-        .download-btn {
-            background: linear-gradient(to bottom, #ffcc00, #ff9900);
-            color: #000;
-            border: 2px outset #ff9900;
-            padding: 10px 20px;
+        .screen-title {
+            font-size: 3.5rem;
             font-weight: bold;
-            font-size: 1rem;
-            cursor: pointer;
-            font-family: Arial, sans-serif;
-            border-radius: 4px;
+            font-style: italic;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.8);
+            margin: 0;
         }
-
-        /* Pie de página y Copyright */
-        footer {
-            text-align: center;
-            font-size: 0.75rem;
-            color: #555;
-            border-top: 1px solid #ccc;
-            padding-top: 10px;
+        .screen-subtitle {
+            font-size: 1.4rem;
+            color: #fff;
+            margin-top: 10px;
+            text-shadow: 1px 1px 5px rgba(0,0,0,0.9);
+        }
+        .screen-buttons {
+            display: flex;
+            gap: 20px;
             margin-top: 15px;
         }
+        .screen-btn {
+            padding: 10px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: 2px solid #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+        }
+        .btn-yes { background-color: #00cc44; color: #fff; }
+        .btn-no { background-color: #cc0000; color: #fff; }
     </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
-    <div class="web-container" id="container">
-        
-        <!-- Encabezado con SLCITY -->
-        <div class="header-banner draggable-elem" data-physics="true">
-            <h1>SLCITY</h1>
-            <div class="sub-header">Official Alpha-Test Portal</div>
-        </div>
+    <div class="crosshair"></div>
+    <div id="devConsoleHud"></div>
 
-        <!-- Cuadro de Bienvenida -->
-        <div class="box draggable-elem" data-physics="true">
-            <h3>Welcome to SLCITY...</h3>
-            <p>Explore a massive 3D sandbox world built from scratch with a powerful hybrid architecture. Create, interact, and play online or offline!</p>
-        </div>
+    <!-- Panel Konami Táctil Superior Derecho (Visible solo en móvil/tablet) -->
+    <div class="konami-pad" id="konamiPad">
+        <div class="k-btn k-up" onclick="konamiInput('up')">▲</div>
+        <div class="k-btn k-left" onclick="konamiInput('left')">◀</div>
+        <div class="k-btn k-right" onclick="konamiInput('right')">▶</div>
+        <div class="k-btn k-down" onclick="konamiInput('down')">▼</div>
+    </div>
 
-        <!-- Zona negra con el Logo SC Entrelazado -->
-        <div class="preview-frame draggable-elem" data-physics="true">
-            <div class="interlocked-logo" id="logo-sc">
-                <span class="letter letter-s">S</span>
-                <span class="letter letter-c">C</span>
+    <!-- UI Barra de Vida Vertical Jugador -->
+    <div class="health-ui-container" id="healthContainer">
+        <div class="health-bar-bg" id="healthBarBg">
+            <div class="health-bar-fill" id="healthFill"></div>
+        </div>
+        <div class="health-label">Health</div>
+        <div class="health-numeric" id="healthNumeric">100 / 100</div>
+    </div>
+
+    <!-- Pantalla de Moriste (Game Over) -->
+    <div id="gameOverScreen" class="game-screen-overlay">
+        <div class="screen-dark-top"></div>
+        <div class="screen-middle-bar" style="background-color: rgba(255, 100, 100, 0.4);">
+            <div class="screen-title" style="color: #8b0000;">Moriste :C</div>
+            <div class="screen-subtitle">Try again?</div>
+            <div class="screen-buttons">
+                <button class="screen-btn btn-yes" onclick="restartGame(true)">Sí</button>
+                <button class="screen-btn btn-no" onclick="restartGame(false)">No</button>
             </div>
         </div>
+        <div class="screen-dark-bottom"></div>
+    </div>
 
-                <!-- Zona de Descargas -->
-        <div class="download-box draggable-elem" data-physics="true">
-            <h3 style="margin-top:0; color:#002244;">Download Hub</h3>
-            <p style="font-size:0.85rem; margin-bottom:12px;">Get the latest client for Android.</p>
-            
-            <!-- Botón de descarga vinculado directamente a tu APK -->
-            <a href="./slcity.apk" download style="text-decoration: none;">
-                <button class="download-btn" style="cursor: pointer;">📥 DESCARGAR .APK</button>
-            </a>
-            
-            <div style="font-size: 0.75rem; color: #666; margin-top: 8px;">Format: .APK (Android Ready)</div>
+    <!-- Pantalla de Ganaste -->
+    <div id="gameWinScreen" class="game-screen-overlay">
+        <div class="screen-dark-top"></div>
+        <div class="screen-middle-bar" style="background-color: rgba(100, 255, 100, 0.4);">
+            <div class="screen-title" style="color: #006600;">Ganaste :D</div>
+            <div class="screen-subtitle">Try again?</div>
+            <div class="screen-buttons">
+                <button class="screen-btn btn-yes" onclick="restartGame(true)">Sí</button>
+                <button class="screen-btn btn-no" onclick="restartGame(false)">No</button>
+            </div>
         </div>
+        <div class="screen-dark-bottom"></div>
+    </div>
 
-        <!-- Pie de página con Copyright -->
-        <footer class="draggable-elem" data-physics="true">
-            &copy; 2026 SLCITY. Todos los derechos reservados. Diseñado de forma independiente por IMBOT.
-        </footer>
+    <div id="canvas-container"></div>
 
+    <!-- Controles Táctiles para Móvil -->
+    <div class="mobile-ui">
+        <div class="joystick-base" id="joystickBase">
+            <div class="joystick-stick" id="joystickStick"></div>
+        </div>
+        <div class="action-buttons">
+            <div class="btn-game" id="btnJump">SALTAR</div>
+            <div class="btn-game" id="btnShoot" style="background: rgba(0, 150, 255, 0.85); color: #fff;">FUEGO</div>
+        </div>
     </div>
 
     <script>
-        // Sistema de Física Interactiva (Gravedad y Arrastre por piezas)
-        const draggables = document.querySelectorAll('[data-physics="true"]');
+        // --- DETECTAR SI ES MÓVIL/TABLET PARA MOSTRAR EL PANEL KONAMI ---
+        const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 900;
+        if (isMobileDevice) {
+            document.getElementById('konamiPad').style.display = 'grid';
+        }
+
+        // --- CONFIGURACIÓN DEL MOTOR 3D ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x88ccff);
+        scene.fog = new THREE.FogExp2(0x88ccff, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 10);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        // --- ILUMINACIÓN ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        sunLight.position.set(50, 100, 50);
+        sunLight.castShadow = true;
+        scene.add(sunLight);
+
+        // --- MUNDO (BASEPLATE 168x168) ---
+        const MAP_SIZE = 168;
+        const MAP_LIMIT = (MAP_SIZE / 2) - 2;
+        const floorGeo = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE);
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x335533, roughness: 0.8 });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // --- JUGADOR Y ESTADÍSTICAS ---
+        let playerPos = { x: 0, y: 0, z: 0 };
+        let playerVelocityY = 0;
+        let isGrounded = true;
+        let cameraAngleX = 0;
+        let cameraAngleY = 0;
         
-        draggables.forEach(elem => {
-            let isDragging = false;
-            let startX, startY;
-            let posX = 0, posY = 0;
-            let velocityX = 0, velocityY = 0;
-            let lastX = 0, lastY = 0;
-            let lastTime = Date.now();
-            let animationFrame;
+        let playerMaxHealth = 100;
+        let playerHealth = 100;
+        let playerSpeed = 0.13;
+        let healthBarHeightPx = 140;
+        let lastPlayerShotTime = 0;
+        const playerShotCooldown = 100;
+        let gameIsOver = false;
 
-            elem.style.position = 'relative';
+        // Contador de saltos para activar el panel secreto en móvil
+        let mobileJumpCount = 0;
 
-            elem.addEventListener('pointerdown', (e) => {
-                isDragging = true;
-                elem.style.zIndex = 1000;
-                startX = e.clientX - posX;
-                startY = e.clientY - posY;
-                lastX = e.clientX;
-                lastY = e.clientY;
-                lastTime = Date.now();
-                cancelAnimationFrame(animationFrame);
-                elem.setPointerCapture(e.pointerId);
+        function updateHealthUI() {
+            const fill = document.getElementById('healthFill');
+            const bg = document.getElementById('healthBarBg');
+            const num = document.getElementById('healthNumeric');
+            
+            bg.style.height = healthBarHeightPx + 'px';
+            const percentage = Math.max(0, Math.min(100, (playerHealth / playerMaxHealth) * 100));
+            fill.style.height = percentage + '%';
+            num.textContent = `${Math.round(playerHealth)} / ${Math.round(playerMaxHealth)}`;
+            
+            if (percentage > 60) {
+                fill.style.backgroundColor = '#66ff00';
+            } else if (percentage > 30) {
+                fill.style.backgroundColor = '#ffcc00';
+            } else {
+                fill.style.backgroundColor = '#ff2200';
+            }
+        }
+
+        // --- SISTEMA DE CONSOLA SECRETA Y CÓDIGO KONAMI ---
+        let inputMode = null;
+        let inputBuffer = '';
+        const devHud = document.getElementById('devConsoleHud');
+        let devHudTimeout = null;
+
+        function showDevMessage(text, persistent = false) {
+            devHud.textContent = text;
+            devHud.style.display = 'block';
+            clearTimeout(devHudTimeout);
+            if (!persistent) {
+                devHudTimeout = setTimeout(() => {
+                    if (!inputMode) devHud.style.display = 'none';
+                }, 2500);
+            }
+        }
+
+        // Secuencia Konami clásica: Arriba, Arriba, Abajo, Abajo, Izquierda, Derecha, Izquierda, Derecha
+        const konamiCodeSequence = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right'];
+        let konamiUserIndex = 0;
+
+        function konamiInput(direction) {
+            if (direction === konamiCodeSequence[konamiUserIndex]) {
+                konamiUserIndex++;
+                showDevMessage(`Konami: ${konamiUserIndex}/${konamiCodeSequence.length}`);
+                if (konamiUserIndex === konamiCodeSequence.length) {
+                    showDevMessage('¡CÓDIGO KONAMI ACTIVADO! +1000 HP & Velocidad Max');
+                    playerMaxHealth = 1000;
+                    playerHealth = 1000;
+                    playerSpeed = 0.3;
+                    updateHealthUI();
+                    konamiUserIndex = 0;
+                }
+            } else {
+                konamiUserIndex = 0;
+                showDevMessage('Código incorrecto, reiniciado');
+            }
+        }
+
+        // --- PROYECTILES Y BOMBAS GIGANTES ---
+        let bullets = [];
+        let bombs = [];
+
+        function shootBullet(isPlayer, origin, direction, damage) {
+            if (gameIsOver) return;
+            const bulletGeo = new THREE.SphereGeometry(0.3, 8, 8);
+            const bulletMat = new THREE.MeshBasicMaterial({ color: isPlayer ? 0x00ffff : 0x0088ff });
+            const bullet = new THREE.Mesh(bulletGeo, bulletMat);
+            
+            bullet.position.copy(origin);
+            bullet.velocity = direction.clone().multiplyScalar(0.9);
+            bullet.isPlayerBullet = isPlayer;
+            bullet.damage = damage;
+            bullet.life = 140; 
+            
+            scene.add(bullet);
+            bullets.push(bullet);
+        }
+
+        function playerShoot() {
+            if (gameIsOver) return;
+            const now = Date.now();
+            if (now - lastPlayerShotTime < playerShotCooldown) return;
+            lastPlayerShotTime = now;
+
+            const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraAngleX);
+            shootBullet(true, new THREE.Vector3(playerPos.x, playerPos.y + 1.5, playerPos.z), dir, 35);
+        }
+
+        function createCountdownSprite(text) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ff0000';
+            ctx.font = 'bold 90px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 6;
+            ctx.strokeText(text, 128, 64);
+            ctx.fillText(text, 128, 64);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({ map: texture });
+            const sprite = new THREE.Sprite(material);
+            sprite.scale.set(12, 6, 1);
+            return { sprite, canvas, ctx, texture };
+        }
+
+        function spawnGiantBomb() {
+            if (gameIsOver) return;
+            const bombRadius = 15;
+            const bombGeo = new THREE.SphereGeometry(bombRadius, 24, 24);
+            const bombMat = new THREE.MeshStandardMaterial({ 
+                color: 0xff0000, 
+                emissive: 0xaa0000,
+                roughness: 0.3
+            });
+            const bombMesh = new THREE.Mesh(bombGeo, bombMat);
+
+            const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraAngleX);
+            bombMesh.position.set(
+                playerPos.x + dir.x * 20,
+                bombRadius,
+                playerPos.z + dir.z * 20
+            );
+            scene.add(bombMesh);
+
+            const counterObj = createCountdownSprite('5');
+            counterObj.sprite.position.set(0, bombRadius + 4, 0);
+            bombMesh.add(counterObj.sprite);
+
+            bombs.push({
+                mesh: bombMesh,
+                velocity: dir.clone().multiplyScalar(0.35),
+                spawnTime: Date.now(),
+                lastSecondShown: 5,
+                counterObj: counterObj
+            });
+            showDevMessage('¡BOMBA GIGANTE ACTIVADA (5s)!');
+        }
+
+        function detonateBomb(bomb) {
+            const explosionPos = bomb.mesh.position.clone();
+            const explosionRadius = 95;
+
+            const shockGeo = new THREE.SphereGeometry(explosionRadius, 24, 24);
+            const shockMat = new THREE.MeshBasicMaterial({ 
+                color: 0xffaa00, 
+                transparent: true, 
+                opacity: 0.5, 
+                wireframe: true 
+            });
+            const shockwave = new THREE.Mesh(shockGeo, shockMat);
+            shockwave.position.copy(explosionPos);
+            scene.add(shockwave);
+            setTimeout(() => scene.remove(shockwave), 400);
+
+            npcs.forEach(npc => {
+                const dist = npc.mesh.position.distanceTo(explosionPos);
+                if (dist < explosionRadius) {
+                    const pushDir = npc.mesh.position.clone().sub(explosionPos);
+                    pushDir.y = 0;
+                    if (pushDir.length() === 0) pushDir.set(Math.random() - 0.5, 0, Math.random() - 0.5);
+                    pushDir.normalize();
+
+                    const force = (1 - dist / explosionRadius) * 3.5 + 1.2;
+                    npc.vx += pushDir.x * force;
+                    npc.vz += pushDir.z * force;
+                    npc.vy = force * 1.4;
+                    npc.isFlying = true;
+                    npc.health -= 60;
+
+                    const healthPct = Math.max(0, npc.health / npc.maxHealth);
+                    npc.barFill.scale.x = healthPct;
+                    npc.barFill.position.x = -(0.76 * (1 - healthPct)) / 2;
+                    if (healthPct < 0.3) npc.barFill.material.color.setHex(0xff0000);
+                }
             });
 
-            elem.addEventListener('pointermove', (e) => {
-                if (!isDragging) return;
-                
-                const now = Date.now();
-                const dt = now - lastTime;
-                if (dt > 0) {
-                    velocityX = (e.clientX - lastX) / dt * 15;
-                    velocityY = (e.clientY - lastY) / dt * 15;
-                }
-                lastX = e.clientX;
-                lastY = e.clientY;
-                lastTime = now;
+            scene.remove(bomb.mesh);
+        }
 
-                posX = e.clientX - startX;
-                posY = e.clientY - startY;
+        // --- 100 COLORES RANDOM PARA LAS CAMISAS DE LOS NPCS ---
+        const randomShirtColors = [];
+        for (let i = 0; i < 100; i++) {
+            randomShirtColors.push(Math.floor(Math.random() * 16777215));
+        }
 
-                elem.style.transform = `translate(${posX}px, ${posY}px)`;
+        // --- GENERACIÓN DE NPCs HUMANUIDES ---
+        let npcs = [];
+        let npcScaleMultiplier = 1;
+        let npcDamageMultiplier = 1;
+        let npcSpeedMultiplier = 1;
+        let npcCooldownMs = 5000;
+
+        function createHumanoidNPC(x, z, walkRange, shirtColor) {
+            const group = new THREE.Group();
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xd4a373 });
+            const shirtMat = new THREE.MeshLambertMaterial({ color: shirtColor });
+            const pantsMat = new THREE.MeshLambertMaterial({ color: 0x1d2d44 });
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), skinMat);
+            head.position.set(0, 2.35, 0); group.add(head);
+
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 1.0, 10), shirtMat);
+            torso.position.set(0, 1.55, 0); group.add(torso);
+
+            const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.85, 8), shirtMat);
+            leftArm.position.set(-0.42, 1.55, 0); group.add(leftArm);
+
+            const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.85, 8), shirtMat);
+            rightArm.position.set(0.42, 1.55, 0); group.add(rightArm);
+
+            const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.95, 8), pantsMat);
+            leftLeg.position.set(-0.18, 0.55, 0); group.add(leftLeg);
+
+            const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.95, 8), pantsMat);
+            rightLeg.position.set(0.18, 0.55, 0); group.add(rightLeg);
+
+            const barContainer = new THREE.Group();
+            barContainer.position.set(0, 3.0, 0);
+
+            const barBgGeo = new THREE.PlaneGeometry(0.8, 0.12);
+            const barBgMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
+            const barBg = new THREE.Mesh(barBgGeo, barBgMat);
+            barContainer.add(barBg);
+
+            const barFillGeo = new THREE.PlaneGeometry(0.76, 0.08);
+            const barFillMat = new THREE.MeshBasicMaterial({ color: 0x00ff00, side: THREE.DoubleSide });
+            const barFill = new THREE.Mesh(barFillGeo, barFillMat);
+            barFill.position.set(0, 0, 0.01);
+            barContainer.add(barFill);
+
+            group.add(barContainer);
+            group.position.set(x, 0, z);
+            group.scale.set(npcScaleMultiplier, npcScaleMultiplier, npcScaleMultiplier);
+            scene.add(group);
+
+            npcs.push({
+                mesh: group, 
+                leftArm, rightArm, leftLeg, rightLeg,
+                barFill: barFill,
+                barContainer: barContainer,
+                startX: x, startZ: z, range: walkRange,
+                baseSpeed: 0.035, direction: 1, walkCycle: Math.random() * 10,
+                state: 'wander', health: 75, maxHealth: 75, lastShotTime: 0,
+                vx: 0, vy: 0, vz: 0, isFlying: false
             });
+        }
 
-            function releaseElement() {
-                if (!isDragging) return;
-                isDragging = false;
-                elem.style.zIndex = 1;
+        function spawnAllNPCs() {
+            npcs.forEach(n => scene.remove(n.mesh));
+            npcs = [];
 
-                // Simulación de Gravedad y Rebote
-                let gravity = 1.2;
-                let bounce = 0.6;
-                let friction = 0.96;
+            for (let i = 0; i < 20; i++) {
+                const rx = (Math.random() - 0.5) * (MAP_SIZE - 25);
+                const rz = (Math.random() - 0.5) * (MAP_SIZE - 25);
+                const randomColor = randomShirtColors[Math.floor(Math.random() * randomShirtColors.length)];
+                createHumanoidNPC(rx, rz, 40, randomColor);
+            }
+        }
 
-                function updatePhysics() {
-                    if (isDragging) return;
+        spawnAllNPCs();
 
-                    velocityY += gravity;
-                    posX += velocityX;
-                    posY += velocityY;
+        function boostPlayerHealthX3() {
+            playerMaxHealth *= 3;
+            playerHealth *= 3;
+            healthBarHeightPx = Math.min(window.innerHeight * 0.75, healthBarHeightPx * 1.5);
+            updateHealthUI();
+            showDevMessage(`¡VIDA JUGADOR x3! (${Math.round(playerHealth)} HP)`);
+        }
 
-                    velocityX *= friction;
-                    velocityY *= friction;
+        function boostNPCsX3() {
+            npcScaleMultiplier *= 3;
+            npcDamageMultiplier *= 3;
+            npcSpeedMultiplier *= 3;
+            npcCooldownMs = Math.max(200, npcCooldownMs / 3);
 
-                    // Rebote básico con el suelo de la ventana
-                    const limitBottom = window.innerHeight - elem.getBoundingClientRect().height - 50;
-                    if (posY > 300) { // Límite virtual de caída hacia abajo
-                        posY = 300;
-                        velocityY = -velocityY * bounce;
+            npcs.forEach(npc => {
+                npc.mesh.scale.set(npcScaleMultiplier, npcScaleMultiplier, npcScaleMultiplier);
+            });
+            showDevMessage(`¡NPCS MUTADOS x3!`);
+        }
+
+        // --- CONTROLES DE TECLADO Y ATAJOS SECRETOS ---
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+
+            if (inputMode) {
+                e.preventDefault();
+                if (e.key === 'Enter') {
+                    const parsedVal = parseFloat(inputBuffer);
+                    if (!isNaN(parsedVal) && parsedVal >= 0) {
+                        if (inputMode === 'health') {
+                            playerHealth = parsedVal;
+                            if (parsedVal > playerMaxHealth) playerMaxHealth = parsedVal;
+                            updateHealthUI();
+                            showDevMessage(`Vida cambiada a: ${parsedVal}`);
+                        } else if (inputMode === 'speed') {
+                            playerSpeed = parsedVal === 0 ? 0 : (parsedVal * 0.05);
+                            showDevMessage(`Velocidad cambiada a: ${parsedVal}`);
+                        }
                     }
-
-                    // Rebote superior
-                    if (posY < -100) {
-                        posY = -100;
-                        velocityY = -velocityY * bounce;
-                    }
-
-                    elem.style.transform = `translate(${posX}px, ${posY}px)`;
-
-                    if (Math.abs(velocityY) > 0.5 || Math.abs(velocityX) > 0.5 || posY < 300) {
-                        animationFrame = requestAnimationFrame(updatePhysics);
-                    }
+                    inputMode = null;
+                    inputBuffer = '';
+                } else if (e.key === 'Escape') {
+                    inputMode = null;
+                    inputBuffer = '';
+                    devHud.style.display = 'none';
+                } else if (e.key === 'Backspace') {
+                    inputBuffer = inputBuffer.slice(0, -1);
+                    showDevMessage(`Entrada: ${inputBuffer}_`, true);
+                } else if (/^[0-9.]$/.test(e.key)) {
+                    inputBuffer += e.key;
+                    showDevMessage(`Entrada: ${inputBuffer}_`, true);
                 }
-
-                animationFrame = requestAnimationFrame(updatePhysics);
+                return;
             }
 
-            elem.addEventListener('pointerup', releaseElement);
-            elem.addEventListener('pointercancel', releaseElement);
+            if (e.ctrlKey && e.shiftKey) {
+                e.preventDefault();
+                if (key === 'm') boostNPCsX3();
+                else if (e.key === 'Shift' || e.key === 'Control') spawnGiantBomb();
+                return;
+            }
+
+            if (e.ctrlKey || e.altKey) {
+                if (key === 'g') {
+                    e.preventDefault();
+                    if (!gameIsOver) {
+                        gameIsOver = true;
+                        document.getElementById('gameWinScreen').style.display = 'flex';
+                    }
+                    return;
+                }
+                if (key === 'l') {
+                    e.preventDefault();
+                    playerHealth = 0;
+                    updateHealthUI();
+                    if (!gameIsOver) {
+                        gameIsOver = true;
+                        document.getElementById('gameOverScreen').style.display = 'flex';
+                    }
+                    return;
+                }
+                if (key === 'c') {
+                    e.preventDefault();
+                    inputMode = 'health';
+                    inputBuffer = '';
+                    showDevMessage('Escribe la nueva VIDA y presiona Enter: _', true);
+                    return;
+                }
+                if (key === 'w') {
+                    e.preventDefault();
+                    inputMode = 'speed';
+                    inputBuffer = '';
+                    showDevMessage('Escribe la nueva VELOCIDAD y presiona Enter: _', true);
+                    return;
+                }
+                if (key === 'h') {
+                    e.preventDefault();
+                    boostPlayerHealthX3();
+                    return;
+                }
+            }
+
+            keys[e.code] = true; 
+            if (e.code === 'Space') jump(); 
+            if (e.code === 'KeyE') playerShoot(); 
+        });
+
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+        function jump() {
+            if (gameIsOver) return;
+            if (isGrounded) {
+                playerVelocityY = 0.35;
+                isGrounded = false;
+
+                // Lógica de saltos para móvil (Konami alternativo: 20 saltos seguidos)
+                if (isMobileDevice) {
+                    mobileJumpCount++;
+                    showDevMessage(`Saltos: ${mobileJumpCount}/20`);
+                    if (mobileJumpCount >= 20) {
+                        showDevMessage('¡PANEL SECRETO MÓVIL DESBLOQUEADO (+500 HP)!');
+                        playerMaxHealth = 500;
+                        playerHealth = 500;
+                        updateHealthUI();
+                        mobileJumpCount = 0;
+                    }
+                }
+            }
+        }
+
+        // --- CONTROL MOUSE / TÁCTIL ---
+        let isMouseDown = false;
+        let lastMouseX = 0, lastMouseY = 0;
+
+        window.addEventListener('mousedown', (e) => {
+            if (e.button === 2) {
+                isMouseDown = true;
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+            }
+        });
+        window.addEventListener('mouseup', () => { isMouseDown = false; });
+        window.addEventListener('mousemove', (e) => {
+            if (!isMouseDown || gameIsOver) return;
+            const deltaX = e.clientX - lastMouseX;
+            const deltaY = e.clientY - lastMouseY;
+            cameraAngleX -= deltaX * 0.005;
+            cameraAngleY -= deltaY * 0.005;
+            cameraAngleY = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, cameraAngleY));
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
+        });
+        window.addEventListener('contextmenu', e => e.preventDefault());
+
+        let joystickVector = { x: 0, y: 0 };
+        let joystickTouchId = null;
+        let lookTouchId = null;
+        let lastTouchX = 0, lastTouchY = 0;
+
+        const joystickBase = document.getElementById('joystickBase');
+        const joystickStick = document.getElementById('joystickStick');
+
+        window.addEventListener('pointerdown', (e) => {
+            if (gameIsOver || e.target.closest('.konami-pad')) return;
+            const rect = joystickBase.getBoundingClientRect();
+            const touchRadius = rect.width;
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const distFromCenter = Math.hypot(e.clientX - centerX, e.clientY - centerY);
+
+            if (distFromCenter < touchRadius && joystickTouchId === null) {
+                joystickTouchId = e.pointerId;
+                updateJoystick(e, centerX, centerY);
+            } else if (e.target.closest('.mobile-ui') === null) {
+                if (lookTouchId === null) {
+                    lookTouchId = e.pointerId;
+                    lastTouchX = e.clientX;
+                    lastTouchY = e.clientY;
+                }
+            }
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (gameIsOver) return;
+            if (e.pointerId === joystickTouchId) {
+                const rect = joystickBase.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                updateJoystick(e, centerX, centerY);
+            } else if (e.pointerId === lookTouchId) {
+                const deltaX = e.clientX - lastTouchX;
+                const deltaY = e.clientY - lastTouchY;
+                cameraAngleX -= deltaX * 0.006;
+                cameraAngleY -= deltaY * 0.006;
+                cameraAngleY = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, cameraAngleY));
+                lastTouchX = e.clientX;
+                lastTouchY = e.clientY;
+            }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (e.pointerId === joystickTouchId) {
+                joystickTouchId = null;
+                joystickVector = { x: 0, y: 0 };
+                joystickStick.style.transform = `translate(0px, 0px)`;
+            }
+            if (e.pointerId === lookTouchId) {
+                lookTouchId = null;
+            }
+        });
+
+        function updateJoystick(e, centerX, centerY) {
+            let dx = e.clientX - centerX;
+            let dy = e.clientY - centerY;
+            const dist = Math.hypot(dx, dy);
+            const maxDist = 45;
+
+            if (dist > maxDist) {
+                dx = (dx / dist) * maxDist;
+                dy = (dy / dist) * maxDist;
+            }
+            joystickStick.style.transform = `translate(${dx}px, ${dy}px)`;
+            joystickVector = { x: dx / maxDist, y: dy / maxDist };
+        }
+
+        document.getElementById('btnJump').addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            jump();
+        });
+        document.getElementById('btnShoot').addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            playerShoot();
+        });
+
+        function restartGame(yes) {
+            if (!yes) {
+                window.close();
+                alert("Gracias por jugar SLCITY.");
+                return;
+            }
+            playerMaxHealth = 100;
+            playerHealth = 100;
+            playerSpeed = 0.13;
+            healthBarHeightPx = 140;
+            npcScaleMultiplier = 1;
+            npcDamageMultiplier = 1;
+            npcSpeedMultiplier = 1;
+            npcCooldownMs = 5000;
+            mobileJumpCount = 0;
+
+            playerPos = { x: 0, y: 0, z: 0 };
+            playerVelocityY = 0;
+            cameraAngleX = 0;
+            cameraAngleY = 0;
+            updateHealthUI();
+
+            bullets.forEach(b => scene.remove(b));
+            bullets = [];
+            bombs.forEach(b => scene.remove(b.mesh));
+            bombs = [];
+
+            spawnAllNPCs();
+
+            document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('gameWinScreen').style.display = 'none';
+            gameIsOver = false;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (!gameIsOver) {
+                const now = Date.now();
+
+                let moveX = 0;
+                let moveZ = 0;
+
+                if (keys['KeyW']) moveZ -= 1;
+                if (keys['KeyS']) moveZ += 1;
+                if (keys['KeyA']) moveX -= 1;
+                if (keys['KeyD']) moveX += 1;
+
+                moveX += joystickVector.x;
+                moveZ += joystickVector.y;
+
+                const forward = new THREE.Vector3(Math.sin(cameraAngleX), 0, Math.cos(cameraAngleX));
+                const side = new THREE.Vector3(Math.cos(cameraAngleX), 0, -Math.sin(cameraAngleX));
+
+                playerPos.x += (forward.x * moveZ + side.x * moveX) * playerSpeed;
+                playerPos.z += (forward.z * moveZ + side.z * moveX) * playerSpeed;
+
+                playerPos.x = Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, playerPos.x));
+                playerPos.z = Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, playerPos.z));
+
+                playerVelocityY -= 0.015;
+                playerPos.y += playerVelocityY;
+                if (playerPos.y <= 0) {
+                    playerPos.y = 0;
+                    playerVelocityY = 0;
+                    isGrounded = true;
+                }
+
+                camera.position.set(playerPos.x, playerPos.y + 2, playerPos.z);
+                camera.rotation.order = 'YXZ';
+                camera.rotation.y = cameraAngleX;
+                camera.rotation.x = cameraAngleY;
+
+                for (let i = bombs.length - 1; i >= 0; i--) {
+                    const bomb = bombs[i];
+                    bomb.mesh.position.add(bomb.velocity);
+                    bomb.velocity.multiplyScalar(0.96);
+
+                    bomb.mesh.position.x = Math.max(-MAP_LIMIT + 15, Math.min(MAP_LIMIT - 15, bomb.mesh.position.x));
+                    bomb.mesh.position.z = Math.max(-MAP_LIMIT + 15, Math.min(MAP_LIMIT - 15, bomb.mesh.position.z));
+
+                    const elapsed = (now - bomb.spawnTime) / 1000;
+                    const remaining = Math.ceil(5 - elapsed);
+
+                    const blinkFreq = remaining <= 2 ? 18 : 8;
+                    const isBright = Math.sin(elapsed * blinkFreq) > 0;
+                    bomb.mesh.material.color.setHex(isBright ? 0xff0000 : 0x330000);
+                    bomb.mesh.material.emissive.setHex(isBright ? 0xff2200 : 0x000000);
+
+                    if (remaining !== bomb.lastSecondShown && remaining > 0) {
+                        bomb.lastSecondShown = remaining;
+                        const { ctx, texture } = bomb.counterObj;
+                        ctx.clearRect(0, 0, 256, 128);
+                        ctx.strokeText(remaining.toString(), 128, 64);
+                        ctx.fillText(remaining.toString(), 128, 64);
+                        texture.needsUpdate = true;
+                    }
+
+                    if (elapsed >= 5) {
+                        detonateBomb(bomb);
+                        bombs.splice(i, 1);
+                    }
+                }
+
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i];
+                    b.position.add(b.velocity);
+                    b.life--;
+
+                    if (b.isPlayerBullet) {
+                        let bulletHit = false;
+                        for (let j = npcs.length - 1; j >= 0; j--) {
+                            const npc = npcs[j];
+                            const hitRadius = 1.2 * npcScaleMultiplier;
+                            const npcCenterPos = npc.mesh.position.clone().add(new THREE.Vector3(0, 1.5 * npcScaleMultiplier, 0));
+                            
+                            if (b.position.distanceTo(npcCenterPos) < hitRadius) {
+                                npc.state = 'chase';
+                                npc.health -= b.damage;
+                                
+                                const healthPct = Math.max(0, npc.health / npc.maxHealth);
+                                npc.barFill.scale.x = healthPct;
+                                npc.barFill.position.x = -(0.76 * (1 - healthPct)) / 2;
+
+                                if (healthPct < 0.3) {
+                                    npc.barFill.material.color.setHex(0xff0000);
+                                }
+
+                                bulletHit = true;
+
+                                if (npc.health <= 0) {
+                                    scene.remove(npc.mesh);
+                                    npcs.splice(j, 1);
+                                }
+                                break;
+                            }
+                        }
+                        if (bulletHit) {
+                            scene.remove(b);
+                            bullets.splice(i, 1);
+                            continue;
+                        }
+                    } else {
+                        const playerVec = new THREE.Vector3(playerPos.x, playerPos.y + 1, playerPos.z);
+                        if (b.position.distanceTo(playerVec) < 1.0) {
+                            playerHealth -= b.damage;
+                            updateHealthUI();
+                            
+                            scene.remove(b);
+                            bullets.splice(i, 1);
+
+                            if (playerHealth <= 0) {
+                                gameIsOver = true;
+                                document.getElementById('gameOverScreen').style.display = 'flex';
+                            }
+                        }
+                    }
+
+                    if (b && b.life <= 0) {
+                        scene.remove(b);
+                        bullets.splice(i, 1);
+                    }
+                }
+
+                for (let i = npcs.length - 1; i >= 0; i--) {
+                    const npc = npcs[i];
+                    npc.barContainer.quaternion.copy(camera.quaternion);
+
+                    if (npc.isFlying) {
+                        npc.mesh.position.x += npc.vx;
+                        npc.mesh.position.y += npc.vy;
+                        npc.mesh.position.z += npc.vz;
+                        npc.vy -= 0.04;
+                        npc.mesh.rotation.x += 0.15;
+                        npc.mesh.rotation.z += 0.15;
+
+                        if (npc.mesh.position.x > MAP_LIMIT) { npc.mesh.position.x = MAP_LIMIT; npc.vx *= -0.7; }
+                        if (npc.mesh.position.x < -MAP_LIMIT) { npc.mesh.position.x = -MAP_LIMIT; npc.vx *= -0.7; }
+                        if (npc.mesh.position.z > MAP_LIMIT) { npc.mesh.position.z = MAP_LIMIT; npc.vz *= -0.7; }
+                        if (npc.mesh.position.z < -MAP_LIMIT) { npc.mesh.position.z = -MAP_LIMIT; npc.vz *= -0.7; }
+
+                        if (npc.mesh.position.y <= 0) {
+                            npc.mesh.position.y = 0;
+                            npc.isFlying = false;
+                            npc.vx = 0; npc.vy = 0; npc.vz = 0;
+                            npc.mesh.rotation.x = 0;
+                            npc.mesh.rotation.z = 0;
+                            if (npc.health <= 0) {
+                                scene.remove(npc.mesh);
+                                npcs.splice(i, 1);
+                                continue;
+                            }
+                        }
+                        continue;
+                    }
+
+                    if (npc.health <= 0) {
+                        scene.remove(npc.mesh);
+                        npcs.splice(i, 1);
+                        continue;
+                    }
+
+                    const distToPlayer = npc.mesh.position.distanceTo(new THREE.Vector3(playerPos.x, playerPos.y, playerPos.z));
+
+                    if (npc.state === 'chase' || distToPlayer < 22) {
+                        npc.state = 'chase';
+                        npc.mesh.lookAt(playerPos.x, npc.mesh.position.y, playerPos.z);
+                        npc.mesh.translateZ(0.05 * npcSpeedMultiplier);
+
+                        if (now - npc.lastShotTime > npcCooldownMs) {
+                            npc.lastShotTime = now;
+                            const dirToPlayer = new THREE.Vector3(
+                                playerPos.x - npc.mesh.position.x, 
+                                0, 
+                                playerPos.z - npc.mesh.position.z
+                            ).normalize();
+                            const shootHeight = 1.5 * npcScaleMultiplier;
+                            shootBullet(false, npc.mesh.position.clone().add(new THREE.Vector3(0, shootHeight, 0)), dirToPlayer, 1 * npcDamageMultiplier);
+                        }
+                    } else {
+                        npc.walkCycle += 0.08 * npcSpeedMultiplier;
+                        npc.mesh.position.z += (npc.baseSpeed * npcSpeedMultiplier) * npc.direction;
+
+                        if (Math.abs(npc.mesh.position.z - npc.startZ) > npc.range) {
+                            npc.direction *= -1;
+                            npc.mesh.rotation.y += Math.PI;
+                        }
+                    }
+
+                    npc.mesh.position.x = Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, npc.mesh.position.x));
+                    npc.mesh.position.z = Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, npc.mesh.position.z));
+
+                    const swing = Math.sin(npc.walkCycle) * 0.4;
+                    npc.leftArm.rotation.x = swing;
+                    npc.rightArm.rotation.x = -swing;
+                    npc.leftLeg.rotation.x = -swing;
+                    npc.rightLeg.rotation.x = swing;
+                }
+
+                if (npcs.length === 0 && !gameIsOver) {
+                    gameIsOver = true;
+                    document.getElementById('gameWinScreen').style.display = 'flex';
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        updateHealthUI();
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
         });
     </script>
 </body>
