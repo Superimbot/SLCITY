@@ -1,0 +1,24 @@
+name: Build APK
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: 'fazle-rabbi-dev/Web-View-Apk-Template'
+          path: 'builder'
+      - run: |
+          cp -r index.html assets/ js/ css/ builder/app/ 2>/dev/null || cp index.html builder/app/
+          cd builder && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slcity-apk
+          path: builder/app/build/outputs/apk/debug/*.apk
